@@ -121,20 +121,6 @@ This ensures:
 
 ---
 
-## 📊 Observability (Real Metrics)
-
-The system tracks:
-
-* API request rate
-* API p95 latency per endpoint
-* Reviews processed per second
-* Review processing time (p95)
-
-These are visualized in Grafana.
-
-> Add your Grafana screenshot here
-
----
 
 ## 🧩 Features
 
