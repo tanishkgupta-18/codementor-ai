@@ -9,8 +9,16 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 load_dotenv()
 
-NOTES_PATH = "backend/knowledge/dsa_notes.txt"
-INDEX_PATH = "backend/app/faiss_index"
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
+
+if os.path.exists(os.path.join(PROJECT_ROOT, "knowledge", "dsa_notes.txt")):
+    NOTES_PATH = os.path.join(PROJECT_ROOT, "knowledge", "dsa_notes.txt")
+    INDEX_PATH = os.path.join(CURRENT_DIR, "faiss_index")
+else:
+    NOTES_PATH = os.path.abspath("backend/knowledge/dsa_notes.txt")
+    INDEX_PATH = os.path.abspath("backend/app/faiss_index")
+
 
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 r = redis.Redis(host=REDIS_HOST, port=6379, db=1)
@@ -26,8 +34,15 @@ def build_vectorstore():
         text = f.read()
 
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=800,
-        chunk_overlap=150
+        separators=[
+            "\n================================================================================\n",
+            "\n--------------------------------------------------------------------------------\n",
+            "\n\n",
+            "\n",
+            " "
+        ],
+        chunk_size=1600,
+        chunk_overlap=200
     )
 
     documents = splitter.create_documents([text])

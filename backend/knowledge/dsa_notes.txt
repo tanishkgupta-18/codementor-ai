@@ -1,55 +1,452 @@
+# CODEMENTOR AI — MASTER DSA PATTERNS & ALGORITHMIC INVARIANTS KNOWLEDGE BASE
+# This knowledge base provides canonical algorithmic invariants, recognition triggers,
+# time/space complexity bounds, and common pitfalls for 38 core DSA patterns.
+
 CRITICAL PATTERN RULE:
+You MUST choose the PATTERN strictly from the 38 allowed categories below.
+Never invent new pattern names.
+Map algorithm variants (e.g., Kadane, Boyer-Moore, Dijkstra, QuickSelect) to their canonical category.
 
-You MUST choose the PATTERN strictly from the list below.
-Never invent new names.
-Never write algorithm names like Kadane or Boyer-Moore.
-Map them to their parent pattern.
+================================================================================
+1. HashMap Pattern
+--------------------------------------------------------------------------------
+- Mental Model: Trade space for O(1) expected time lookups. Map keys (elements, prefixes, frequencies, indices) to values.
+- Recognition Cues: "Find pair/triplet with target sum", "Count frequency of elements", "Find subarray with given sum", "Find first non-repeating character", "Group anagrams".
+- Invariants & Mechanics: Hash collisions handled via chaining or open addressing. In Python, dict/Counter preserve insertion order. When tracking prefix sums (prefix_sum - target), initialize map with {0: 1} or {0: -1} to handle valid subarrays starting at index 0.
+- Complexity: Expected Time O(N) | Space O(N) (up to O(U) where U is unique keys). Worst case O(N^2) if adversarial collision.
+- Common Pitfalls: 
+  * Forgetting that mutable types (lists, sets) cannot be hash keys; use tuples.
+  * Forgetting to account for default/missing keys before access.
+  * Not initializing map with base state {0: -1} for index differences or {0: 1} for prefix sum counts.
+- Canonical Problems: Two Sum, Subarray Sum Equals K, Group Anagrams, Longest Consecutive Sequence.
 
-ALLOWED PATTERNS:
-HashMap Pattern
-Stack Pattern
-Queue Pattern
-Two Pointer Pattern
-Fast & Slow Pointer Pattern
-Sliding Window Pattern
-Prefix Sum Pattern
-Binary Search Pattern
-Cyclic Sort
-In-place Array Reversal
-Merge Intervals
-Monotonic Stack
-Monotonic Queue
+================================================================================
+2. Two Pointer Pattern
+--------------------------------------------------------------------------------
+- Mental Model: Process a sequence from opposite ends or coordinated positions to eliminate nested loops from O(N^2) to O(N).
+- Recognition Cues: Sorted arrays/lists, searching for pairs with sum/difference, palindrome validation, container with most water, trapping rainwater.
+- Invariants & Mechanics: Maintain left pointer at start (0) and right pointer at end (N-1). Monotonicity property: if array is sorted, moving left increases the sum; moving right decreases the sum. Move pointers inward until they cross (left >= right).
+- Complexity: Time O(N) (or O(N log N) if initial sort required) | Space O(1).
+- Common Pitfalls:
+  * Using on unsorted arrays without sorting first.
+  * Off-by-one pointer adjustments: updating pointers after swap without boundary check.
+  * Missing duplicate skipping in problems like 3Sum, causing duplicate triplets.
+- Canonical Problems: Two Sum II (Sorted), 3Sum, Container With Most Water, Valid Palindrome, Trapping Rain Water.
 
-Dynamic Programming (Memoization)
-Dynamic Programming (Tabulation)
-Greedy Pattern
-Divide and Conquer
-Meet-in-the-Middle
-QuickSelect (Selection Algorithm)
+================================================================================
+3. Fast & Slow Pointer Pattern (Floyd's Cycle Finding)
+--------------------------------------------------------------------------------
+- Mental Model: Two pointers moving through a linear sequence or state transition graph at different speeds (1x and 2x).
+- Recognition Cues: Linked list cycle detection, finding middle node of linked list, finding cycle start node, Happy Number, duplicate number in array of size N+1.
+- Invariants & Mechanics: Slow moves 1 step; Fast moves 2 steps. If a cycle exists, Fast catches up to Slow in at most C steps (where C is cycle length). To find cycle entrance: after meeting, reset one pointer to head and advance both at 1x speed; they meet at the entrance.
+- Complexity: Time O(N) | Space O(1) strictly.
+- Common Pitfalls:
+  * Dereferencing None: failing to check `fast and fast.next` before doing `fast.next.next`.
+  * Forgetting that the meeting point is NOT necessarily the cycle start.
+- Canonical Problems: Linked List Cycle I & II, Middle of the Linked List, Find the Duplicate Number, Palindrome Linked List.
 
-Tree BFS (Level Order)
-Tree DFS
-Graph BFS
-Graph DFS
-Topological Sort
-Union Find (Disjoint Set)
-Morris Traversal
-Trie (Prefix Tree)
-Binary Lifting
+================================================================================
+4. Sliding Window Pattern
+--------------------------------------------------------------------------------
+- Mental Model: Maintain a dynamic or fixed contiguous range [left, right] across an array or string that expands and contracts.
+- Recognition Cues: "Longest/shortest substring or subarray satisfying condition K", "Maximum sum subarray of size K", contiguous subarray with at most K distinct characters.
+- Invariants & Mechanics: Expand right pointer to include elements until condition violates; contract left pointer to restore validity. For fixed windows: slide window by adding nums[i] and subtracting nums[i - k].
+- Complexity: Time O(N) amortized (each element added and removed at most once) | Space O(K) or O(1) auxiliary.
+- Common Pitfalls:
+  * Contracting window using `if` instead of `while` when multiple left increments are needed to restore validity.
+  * Off-by-one window length: length is `right - left + 1`, not `right - left`.
+  * Negative numbers invalidating monotonic shrinkage in sum-based sliding window (requires Prefix Sum + HashMap instead).
+- Canonical Problems: Longest Substring Without Repeating Characters, Minimum Size Subarray Sum, Fruit Into Baskets, Sliding Window Maximum.
 
-Dijkstra’s Algorithm
-Bellman-Ford Algorithm
-Floyd-Warshall Algorithm
-Prim's Algorithm (MST)
-Kruskal's Algorithm (MST)
+================================================================================
+5. Prefix Sum Pattern
+--------------------------------------------------------------------------------
+- Mental Model: Precompute cumulative running sums P[i] = P[i-1] + A[i] so any range sum sum(A[i..j]) = P[j] - P[i-1] in O(1).
+- Recognition Cues: Multiple range sum queries, subarrays with sum divisible by K, subarrays with equal 0s and 1s, 2D matrix sum queries.
+- Invariants & Mechanics: Subarray sum from index i to j is prefix[j+1] - prefix[i]. When combined with HashMap: record frequencies of prefix sums. If (current_prefix - target) was seen before, a valid subarray ends at current index.
+- Complexity: Precomputation O(N) | Range query O(1) | Space O(N) or O(1) in-place.
+- Common Pitfalls:
+  * Forgetting 1-indexed padding or base entry {0: 1} in hash map for subarrays starting from index 0.
+  * Modulo arithmetic with negative numbers in languages like C++/Java: `(sum % k + k) % k`.
+- Canonical Problems: Range Sum Query (Immutable), Subarray Sum Equals K, Continuous Subarray Sum, Product of Array Except Self.
 
-Heap / Priority Queue (Top K Elements)
-K-way Merge
-Two Heaps Pattern
-Segment Tree / Fenwick Tree
+================================================================================
+6. Stack Pattern
+--------------------------------------------------------------------------------
+- Mental Model: Last-In, First-Out (LIFO) tracking of nested, matched, or reversed operations.
+- Recognition Cues: Parentheses matching, reverse Polish notation, backtracking paths, browser history, expression parsing, undo operations.
+- Invariants & Mechanics: Push elements as opening constraints appear; pop and validate when closing constraints appear. Stack must be empty at completion for complete matching.
+- Complexity: Time O(N) | Space O(N).
+- Common Pitfalls:
+  * Popping from an empty stack (IndexError).
+  * Forgetting to verify `len(stack) == 0` at the very end (unclosed opening brackets).
+- Canonical Problems: Valid Parentheses, Evaluate Reverse Polish Notation, Min Stack, Simplify Path.
 
-Bit Manipulation
-Math / Geometry
-Reservoir Sampling
-Matrix Manipulation
-String Matching (KMP / Rabin-Karp)
+================================================================================
+7. Queue Pattern
+--------------------------------------------------------------------------------
+- Mental Model: First-In, First-Out (FIFO) buffer for level-by-level exploration, rate limiting, and sliding buffers.
+- Recognition Cues: Task scheduling, moving averages in data streams, shortest path in unweighted graphs/grids, BFS traversals.
+- Invariants & Mechanics: Elements enter at rear and depart at front. Use `collections.deque` in Python (O(1) popleft) instead of `list.pop(0)` (which is O(N)).
+- Complexity: Time O(1) per push/pop | Space O(N).
+- Common Pitfalls:
+  * Using list as queue in Python: `list.pop(0)` takes O(N) time and leads to Time Limit Exceeded (TLE).
+- Canonical Problems: Number of Recent Calls, Design Circular Queue, Implement Stack using Queues.
+
+================================================================================
+8. Monotonic Stack
+--------------------------------------------------------------------------------
+- Mental Model: Stack whose elements are strictly increasing or decreasing. Solves "Next Greater Element" or "Next Smaller Element" in linear time.
+- Recognition Cues: "Next greater element", "Previous smaller element", "Largest rectangle in histogram", "Daily temperatures", "Stock span".
+- Invariants & Mechanics: For Next Greater Element: maintain monotonically decreasing stack. Before pushing new element x, pop all elements smaller than x (x is their next greater element). Store indices rather than values to compute span/width.
+- Complexity: Time O(N) (each index pushed and popped at most once) | Space O(N).
+- Common Pitfalls:
+  * Strict vs non-strict inequality: choosing between `<` and `<=` when handling duplicate elements.
+  * Forgetting to flush remaining stack elements with default fallback values (e.g., -1 or array length).
+- Canonical Problems: Daily Temperatures, Next Greater Element I & II, Largest Rectangle in Histogram, Online Stock Span.
+
+================================================================================
+9. Monotonic Queue
+--------------------------------------------------------------------------------
+- Mental Model: Double-ended queue (deque) storing elements in monotonically descending order, supporting O(1) range maximum/minimum over a sliding window.
+- Recognition Cues: "Sliding window maximum/minimum", "Subarray maximum over size K", DP optimizations with sliding boundaries.
+- Invariants & Mechanics: While queue's back element is less than current element, pop from back (they can never be the maximum again). Remove front element if its index falls outside the active sliding window [i - k + 1, i]. The front element is always the maximum of the window.
+- Complexity: Time O(N) | Space O(K).
+- Common Pitfalls:
+  * Storing values instead of indices in deque (making it impossible to check if the maximum has slid out of window).
+- Canonical Problems: Sliding Window Maximum, Constrained Subsequence Sum, Shortest Subarray with Sum at Least K.
+
+================================================================================
+10. Binary Search Pattern
+--------------------------------------------------------------------------------
+- Mental Model: Logarithmic elimination of half the search space based on a monotonic predicate / sorted order.
+- Recognition Cues: Sorted array search, finding square root, "find the minimum/maximum capacity to complete in D days", search in rotated sorted array.
+- Invariants & Mechanics: Define search space [low, high]. Compute mid = low + (high - low) // 2 to avoid integer overflow. Evaluate feasibility predicate `is_feasible(mid)`: if true, narrow search space; if false, discard.
+- Complexity: Time O(log N) | Space O(1).
+- Common Pitfalls:
+  * Integer overflow in low + high (in C++/Java).
+  * Infinite loops caused by incorrect mid calculation or loop condition: use `low <= high` with `mid - 1` and `mid + 1`, or `low < high` with `high = mid`.
+- Canonical Problems: Binary Search, Search in Rotated Sorted Array, Find Minimum in Rotated Sorted Array, Koko Eating Bananas, Capacity To Ship Packages Within D Days.
+
+================================================================================
+11. Merge Intervals
+--------------------------------------------------------------------------------
+- Mental Model: Sort intervals by start time; sequentially merge overlapping intervals or insert new ones.
+- Recognition Cues: Overlapping time intervals, meeting room scheduling, merging calendars, interval intersection.
+- Invariants & Mechanics: Sort intervals by `start`. Compare current interval [s1, e1] with next [s2, e2]. If s2 <= e1, they overlap: merge into [s1, max(e1, e2)]. Otherwise, append current and advance.
+- Complexity: Time O(N log N) (due to sorting) | Space O(N) or O(1) auxiliary.
+- Common Pitfalls:
+  * Forgetting to sort intervals first.
+  * Forgetting `max(e1, e2)`: assuming e2 is always greater than e1 (enclosed intervals).
+- Canonical Problems: Merge Intervals, Insert Interval, Non-overlapping Intervals, Meeting Rooms II.
+
+================================================================================
+12. Cyclic Sort
+--------------------------------------------------------------------------------
+- Mental Model: Place each number in its natural index position (number x belongs at index x - 1 for range 1..N).
+- Recognition Cues: Array containing numbers in range 1 to N, finding missing number, finding duplicate numbers, finding all disappeared numbers.
+- Invariants & Mechanics: Iterate through array with pointer i: while `nums[i] != nums[nums[i] - 1]` and in valid range, swap `nums[i]` with `nums[nums[i] - 1]`. Only advance i when `nums[i] == i + 1`.
+- Complexity: Time O(N) (each number is placed in its correct position in at most N swaps) | Space O(1).
+- Common Pitfalls:
+  * Swapping incorrectly using temporary variables that reference outdated indices.
+  * Infinite loops when array contains duplicates (always compare values, not indices).
+- Canonical Problems: Missing Number, Find All Duplicates in an Array, First Missing Positive.
+
+================================================================================
+13. In-place Array Reversal
+--------------------------------------------------------------------------------
+- Mental Model: Mutate linked list pointers or array segments in-place without allocating auxiliary memory.
+- Recognition Cues: Reverse a linked list, reverse linked list between nodes m and n, reverse nodes in k-groups, rotate array by k steps.
+- Invariants & Mechanics: For linked lists: maintain `prev`, `curr`, and `next_temp`. Disconnect `curr.next = prev`, shift `prev = curr`, shift `curr = next_temp`.
+- Complexity: Time O(N) | Space O(1).
+- Common Pitfalls:
+  * Losing reference to `curr.next` before overwriting pointer.
+  * Breaking the head/tail connections when reversing a subsegment between nodes m and n.
+- Canonical Problems: Reverse Linked List, Reverse Linked List II, Reverse Nodes in k-Group, Rotate Array.
+
+================================================================================
+14. Tree BFS (Level Order)
+--------------------------------------------------------------------------------
+- Mental Model: Explore tree level-by-level using a FIFO queue.
+- Recognition Cues: Level order traversal, minimum depth of binary tree, zig-zag traversal, right side view of tree, connecting next right pointers.
+- Invariants & Mechanics: Initialize queue with root. Outer loop while queue not empty: snapshot `level_size = len(queue)`. Inner loop runs `level_size` times, popping nodes and appending left/right children.
+- Complexity: Time O(N) | Space O(W) where W is maximum width of tree (up to N/2 in full binary tree).
+- Common Pitfalls:
+  * Forgetting to snapshot `len(queue)` before pushing children, blending levels together.
+  * Pushing `None` nodes into the queue without filtering.
+- Canonical Problems: Binary Tree Level Order Traversal, Binary Tree Right Side View, Populating Next Right Pointers in Each Node.
+
+================================================================================
+15. Tree DFS
+--------------------------------------------------------------------------------
+- Mental Model: Traverse branches deeply toward leaves using recursion or an explicit stack.
+- Recognition Cues: Path sum, maximum depth, validate BST, lowest common ancestor, diameter of binary tree, serialize/deserialize tree.
+- Invariants & Mechanics: Three standard orderings: Preorder (Root, L, R), Inorder (L, Root, R - sorted in BST), Postorder (L, R, Root - bottom-up aggregation).
+- Complexity: Time O(N) | Space O(H) where H is tree height (O(log N) balanced, O(N) skewed).
+- Common Pitfalls:
+  * Exceeding recursion limit on skewed trees.
+  * Invalidate BST validation by checking only immediate children rather than propagating global min/max range boundaries.
+- Canonical Problems: Maximum Depth of Binary Tree, Validate Binary Search Tree, Lowest Common Ancestor of a Binary Tree, Diameter of Binary Tree.
+
+================================================================================
+16. Graph BFS
+--------------------------------------------------------------------------------
+- Mental Model: Queue-based wave-front expansion exploring neighbors at increasing path lengths.
+- Recognition Cues: Shortest path in unweighted graph/grid, word ladder, rot oranges, minimum knight moves, connected components.
+- Invariants & Mechanics: Maintain `visited` set. Mark node as visited immediately when pushing to queue (not when popping) to avoid duplicate enqueuing.
+- Complexity: Time O(V + E) | Space O(V).
+- Common Pitfalls:
+  * Marking node visited upon popping instead of pushing (causes exponential duplicate node queuing).
+  * Out of bounds checks after array index access rather than before.
+- Canonical Problems: Rotting Oranges, Word Ladder, 01 Matrix, Shortest Path in Binary Matrix.
+
+================================================================================
+17. Graph DFS
+--------------------------------------------------------------------------------
+- Mental Model: Depth-first exploration with cycle detection and component discovery.
+- Recognition Cues: Number of islands, clone graph, cycle detection in directed/undirected graphs, flood fill, word search in grid.
+- Invariants & Mechanics: Track visited states (Unvisited, Visiting/In-Stack, Visited) to detect back-edges in directed graphs. Backtracking: unmark visited status upon returning from recursion if exploring all paths.
+- Complexity: Time O(V + E) | Space O(V) recursion stack.
+- Common Pitfalls:
+  * Forgetting to unmark visited state during path-finding backtracking.
+  * Stack overflow on large connected components (increase recursion limit or use iterative DFS).
+- Canonical Problems: Number of Islands, Max Area of Island, Clone Graph, Word Search.
+
+================================================================================
+18. Topological Sort
+--------------------------------------------------------------------------------
+- Mental Model: Linear ordering of vertices in a Directed Acyclic Graph (DAG) such that for every directed edge u -> v, u comes before v.
+- Recognition Cues: Course prerequisite scheduling, build dependency resolution, task ordering.
+- Invariants & Mechanics: Kahn's Algorithm (BFS): calculate in-degrees for all nodes; enqueue all nodes with in-degree 0; decrement in-degree of neighbors as nodes are processed; enqueue when neighbor in-degree reaches 0. If processed count != total nodes, a cycle exists.
+- Complexity: Time O(V + E) | Space O(V + E).
+- Common Pitfalls:
+  * Failure to detect cycles: not comparing output length to total vertex count V.
+- Canonical Problems: Course Schedule I & II, Alien Dictionary, Minimum Height Trees.
+
+================================================================================
+19. Union Find (Disjoint Set)
+--------------------------------------------------------------------------------
+- Mental Model: Data structure tracking partitioned subsets supporting near O(1) `find` and `union` operations.
+- Recognition Cues: Dynamic connectivity, redundant connection detection, Kruskal's MST, counting connected components, accounts merge.
+- Invariants & Mechanics: Maintain `parent` array and `rank`/`size` array. Path compression in `find(x)`: `parent[x] = find(parent[x])`. Union by rank/size attaches smaller tree under larger root.
+- Complexity: Time O(alpha(N)) amortized (~O(1) Inverse Ackermann) | Space O(N).
+- Common Pitfalls:
+  * Omitting path compression, degrading find operations from O(1) to O(N).
+  * Comparing node labels instead of their root representatives in `union`.
+- Canonical Problems: Redundant Connection, Number of Provinces, Accounts Merge, Graph Valid Tree.
+
+================================================================================
+20. Morris Traversal
+--------------------------------------------------------------------------------
+- Mental Model: Inorder/preorder binary tree traversal using temporary threading (linking rightmost child of left subtree to current node), achieving O(1) auxiliary space.
+- Recognition Cues: Inorder tree traversal with strict O(1) space constraints, recover BST.
+- Invariants & Mechanics: If current has no left child, visit and go right. If left child exists, find inorder predecessor (rightmost node in left subtree). If predecessor's right is None, set to current and move left. If predecessor's right is current, reset to None, visit current, move right.
+- Complexity: Time O(N) | Space O(1) strictly.
+- Common Pitfalls:
+  * Forgetting to restore original tree pointers, leaving corrupted circular tree references.
+- Canonical Problems: Binary Tree Inorder Traversal (O(1) Space), Recover Binary Search Tree.
+
+================================================================================
+21. Trie (Prefix Tree)
+--------------------------------------------------------------------------------
+- Mental Model: Multi-way tree storing characters along edges to allow prefix search and word autocompletion in O(L) time where L is word length.
+- Recognition Cues: Prefix matching, autocomplete, spell checking, Word Search II, maximum XOR of two numbers.
+- Invariants & Mechanics: Each node contains a map/array of children (size 26 for lowercase) and a boolean `is_end_of_word`. Bitwise Trie: branch on 0/1 bits for maximum XOR queries.
+- Complexity: Insert/Search Time O(L) | Space O(N * L * Alphabet).
+- Common Pitfalls:
+  * Forgetting to mark `is_end_of_word = True` at the end of insertion.
+  * Redundant memory allocation when checking prefixes.
+- Canonical Problems: Implement Trie (Prefix Tree), Design Add and Search Words Data Structure, Word Search II.
+
+================================================================================
+22. Binary Lifting
+--------------------------------------------------------------------------------
+- Mental Model: Precomputing 2^k ancestors for every node to answer Lowest Common Ancestor (LCA) and k-th ancestor queries in O(log N).
+- Recognition Cues: Tree queries asking for "k-th ancestor of node X", LCA queries with multiple calls, distance between nodes in tree.
+- Invariants & Mechanics: `up[node][k]` stores 2^k-th ancestor. Recurrence: `up[node][k] = up[up[node][k-1]][k-1]`. Query k-th ancestor by jumping powers of 2 matching set bits in k.
+- Complexity: Precomputation Time O(N log N) | Query Time O(log N) | Space O(N log N).
+- Common Pitfalls:
+  * Off-by-one log ceiling: `log2(N)` table size must be sufficient to cover maximum tree depth.
+- Canonical Problems: Kth Ancestor of a Tree Node, Lowest Common Ancestor using Binary Lifting.
+
+================================================================================
+23. Dijkstra’s Algorithm
+--------------------------------------------------------------------------------
+- Mental Model: Greedy shortest path algorithm for non-negative weighted graphs using a min-heap (priority queue).
+- Recognition Cues: "Shortest path with non-negative edge weights", "Minimum cost path in weighted graph/grid", network delay time.
+- Invariants & Mechanics: Maintain `dist` array initialized to infinity. Push `(0, start_node)` into min-heap. Pop `(d, u)`: if `d > dist[u]`, skip (stale entry). For each neighbor `(v, weight)`: if `dist[u] + weight < dist[v]`, update `dist[v]` and push `(dist[v], v)`.
+- Complexity: Time O((V + E) log V) with binary heap | Space O(V).
+- Common Pitfalls:
+  * Applying Dijkstra to graphs with negative edge weights (fails greedy invariant; use Bellman-Ford).
+  * Forgetting the stale distance check (`if d > dist[u]: continue`), causing redundant edge relaxations.
+- Canonical Problems: Network Delay Time, Path with Minimum Effort, Cheapest Flights Within K Stops.
+
+================================================================================
+24. Bellman-Ford Algorithm
+--------------------------------------------------------------------------------
+- Mental Model: Dynamic programming shortest path algorithm that relaxes all edges V-1 times, capable of handling negative edge weights and detecting negative cycles.
+- Recognition Cues: Shortest path with negative edge weights, negative cycle detection, paths with at most K edges.
+- Invariants & Mechanics: Relax every edge (u, v, w) V-1 times: `dist[v] = min(dist[v], dist[u] + w)`. If an edge can still be relaxed on the V-th iteration, a negative weight cycle exists.
+- Complexity: Time O(V * E) | Space O(V).
+- Common Pitfalls:
+  * In K-stops problems (like Cheapest Flights Within K Stops), updating `dist` in-place allows relaxing multiple edges in a single iteration. Must use a cloned previous distance array.
+- Canonical Problems: Cheapest Flights Within K Stops, Detect Negative Cycle in Directed Graph.
+
+================================================================================
+25. Floyd-Warshall Algorithm
+--------------------------------------------------------------------------------
+- Mental Model: All-pairs shortest path dynamic programming algorithm that tests whether vertex k can act as an intermediate step between vertices i and j.
+- Recognition Cues: All-pairs shortest path in dense graphs, small vertex count (V <= 400), finding shortest distance between every pair of nodes.
+- Invariants & Mechanics: Recurrence: `dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])`. Three nested loops: k must be the OUTERMOST loop.
+- Complexity: Time O(V^3) | Space O(V^2).
+- Common Pitfalls:
+  * Placing intermediate vertex k in inner loop instead of outer loop (produces incorrect distances).
+- Canonical Problems: Find the City With the Smallest Number of Neighbors at a Threshold Distance.
+
+================================================================================
+26. Prim's Algorithm (MST)
+--------------------------------------------------------------------------------
+- Mental Model: Greedy Minimum Spanning Tree construction growing a tree from an arbitrary start node by adding the lowest-weight cut edge via min-heap.
+- Recognition Cues: Connect all nodes with minimum total cost/wire, dense graph MST.
+- Invariants & Mechanics: Maintain `in_mst` boolean set and min-heap of `(weight, neighbor)`. At each step, pop minimum edge: if neighbor not in MST, add weight to total and push its adjacent edges.
+- Complexity: Time O(E log V) | Space O(V + E).
+- Common Pitfalls:
+  * Not checking if node is already included in MST before adding edge weight.
+- Canonical Problems: Min Cost to Connect All Points, Connecting Cities With Minimum Cost.
+
+================================================================================
+27. Kruskal's Algorithm (MST)
+--------------------------------------------------------------------------------
+- Mental Model: Edge-centric Minimum Spanning Tree construction: sort all edges by weight, add edge if it connects disjoint components (via Union-Find).
+- Recognition Cues: Sparse graph MST, minimum cost to connect networks.
+- Invariants & Mechanics: Sort all edges (u, v, w) ascending. Iterate: if `find(u) != find(v)`, union them and add weight. Stop when V-1 edges selected.
+- Complexity: Time O(E log E) | Space O(V + E).
+- Common Pitfalls:
+  * Not stopping after V-1 edges or not verifying graph connectivity.
+- Canonical Problems: Min Cost to Connect All Points, Optimize Water Distribution in a Village.
+
+================================================================================
+28. Dynamic Programming (Memoization)
+--------------------------------------------------------------------------------
+- Mental Model: Top-down recursion caching overlapping subproblem results in a hash table or array.
+- Recognition Cues: Optimal substructure + overlapping subproblems, "count number of ways", "find minimum/maximum cost", game theory choices.
+- Invariants & Mechanics: Define state variables (index, remaining_capacity). Base cases return known values. Check cache before computing. Cache result before returning.
+- Complexity: Time O(Number of States * Transitions per State) | Space O(States) + call stack.
+- Common Pitfalls:
+  * Mutable arguments (lists) as cache keys in Python (`@lru_cache` fails).
+  * Exceeding recursion limit on deep state spaces (`sys.setrecursionlimit`).
+- Canonical Problems: Word Break, Coin Change, Target Sum, Longest Increasing Subsequence.
+
+================================================================================
+29. Dynamic Programming (Tabulation)
+--------------------------------------------------------------------------------
+- Mental Model: Bottom-up iterative filling of a DP table from smallest base subproblems to final answer. Includes Kadane's algorithm.
+- Recognition Cues: Overlapping subproblems with linear or 2D dependencies, maximum subarray sum, edit distance, 0/1 knapsack.
+- Invariants & Mechanics: Kadane's Algorithm: `max_ending_here = max(nums[i], max_ending_here + nums[i])`. Space optimization: if dp[i] depends only on dp[i-1], reduce space from O(N) to O(1).
+- Complexity: Time O(N) or O(N * M) | Space O(N) or O(1) optimized.
+- Common Pitfalls:
+  * Incorrect initialization of base cases (e.g., initializing DP table with 0 when values can be negative, or infinity with potential integer overflow).
+- Canonical Problems: Maximum Subarray (Kadane), Longest Common Subsequence, Edit Distance, Coin Change, House Robber.
+
+================================================================================
+30. Greedy Pattern
+--------------------------------------------------------------------------------
+- Mental Model: Make the locally optimal choice at each step without backtracking, trusting it leads to global optimum. Includes Boyer-Moore Majority Vote.
+- Recognition Cues: Fractional knapsack, interval scheduling, jump game, gas station, Boyer-Moore majority element.
+- Invariants & Mechanics: Greedy Choice Property: a globally optimal solution can be arrived at by making a locally optimal choice. Boyer-Moore: maintain `candidate` and `count`; increment when matching, decrement when different; reset candidate when count drops to 0.
+- Complexity: Time O(N) or O(N log N) | Space O(1).
+- Common Pitfalls:
+  * Assuming a problem is greedy when it has overlapping subproblems with future dependencies (requires DP instead).
+  * Failing to verify Boyer-Moore candidate with a second pass if majority element not guaranteed.
+- Canonical Problems: Majority Element (Boyer-Moore), Jump Game I & II, Gas Station, Task Scheduler.
+
+================================================================================
+31. Divide and Conquer
+--------------------------------------------------------------------------------
+- Mental Model: Divide problem into disjoint subproblems, recursively solve, and combine results.
+- Recognition Cues: Merge sort, merge K sorted lists, count inversions, search in 2D matrix II.
+- Invariants & Mechanics: Master Theorem for complexity: T(N) = aT(N/b) + f(N). Ensure divide step splits problem symmetrically.
+- Complexity: Time O(N log N) typical | Space O(log N) stack.
+- Common Pitfalls:
+  * Overlapping subproblems (use DP instead of Divide and Conquer).
+- Canonical Problems: Merge k Sorted Lists, Sort an Array, Construct Binary Tree from Preorder and Inorder Traversal.
+
+================================================================================
+32. Meet-in-the-Middle
+--------------------------------------------------------------------------------
+- Mental Model: Split search space of size N into two halves of size N/2, compute all states for each half in O(2^(N/2)), and combine results using binary search or hash map.
+- Recognition Cues: N is around 30 to 45 (too large for O(2^N) brute force, but O(2^(N/2)) ~ 2^20 ~ 10^6 is feasible).
+- Invariants & Mechanics: Subsets of first half generated and sorted. For each subset sum in second half, binary search for complementary target in first half.
+- Complexity: Time O(2^(N/2) * (N/2)) | Space O(2^(N/2)).
+- Common Pitfalls:
+  * Integer overflow when summing large subset elements.
+- Canonical Problems: Closest Subsequence Sum, Partition Array Into Two Arrays to Minimize Sum Difference, 4Sum II.
+
+================================================================================
+33. QuickSelect (Selection Algorithm)
+--------------------------------------------------------------------------------
+- Mental Model: Hoare's partitioning algorithm to find the k-th smallest/largest element in an unsorted array in O(N) average time.
+- Recognition Cues: "Find k-th largest/smallest element", "k closest points to origin" without sorting full array.
+- Invariants & Mechanics: Choose pivot, partition array such that elements < pivot are left, elements > pivot are right. If pivot index == k, return. If pivot index > k, recurse left; else recurse right.
+- Complexity: Average Time O(N) | Worst Case O(N^2) (mitigated by randomized pivot) | Space O(1).
+- Common Pitfalls:
+  * Worst-case O(N^2) on sorted input with fixed pivot (always use randomized pivot selection).
+- Canonical Problems: Kth Largest Element in an Array, Top K Frequent Elements.
+
+================================================================================
+34. Heap / Priority Queue (Top K Elements)
+--------------------------------------------------------------------------------
+- Mental Model: Maintain a binary heap of bounded size K to track top/bottom K elements in a streaming or static dataset.
+- Recognition Cues: "Find top K frequent elements", "k-th largest element", "find median in data stream", merging K sorted lists.
+- Invariants & Mechanics: To find K largest: maintain Min-Heap of size K. For each element, push: if size > K, pop minimum. At end, heap contains K largest. Min-Heap in Python: `heapq.heappush`, `heapq.heappop`. Max-Heap: invert sign `(-x)`.
+- Complexity: Time O(N log K) | Space O(K).
+- Common Pitfalls:
+  * Using Max-Heap of size N to find K largest (takes O(N log N) time and O(N) space; use Min-Heap of size K instead).
+- Canonical Problems: Kth Largest Element in an Array, Top K Frequent Elements, Find K Pairs with Smallest Sums.
+
+================================================================================
+35. Two Heaps Pattern
+--------------------------------------------------------------------------------
+- Mental Model: Split elements into two halves: Max-Heap storing smaller half, Min-Heap storing larger half.
+- Recognition Cues: "Find median from data stream", "Sliding window median", balancing two dynamic halves.
+- Invariants & Mechanics: Maintain balance: len(max_heap) == len(min_heap) or len(max_heap) == len(min_heap) + 1. All elements in max_heap <= all elements in min_heap. Median is either top of max_heap or average of both tops.
+- Complexity: Insert O(log N) | Find Median O(1) | Space O(N).
+- Common Pitfalls:
+  * Forgetting to invert sign when simulating Max-Heap with Python's min `heapq`.
+  * Neglecting to rebalance heap sizes after insertions or deletions.
+- Canonical Problems: Find Median from Data Stream, Sliding Window Median.
+
+================================================================================
+36. Segment Tree / Fenwick Tree (Binary Indexed Tree)
+--------------------------------------------------------------------------------
+- Mental Model: Tree data structures supporting point updates and range queries (sum, min, max) in O(log N).
+- Recognition Cues: Dynamic range queries with frequent point or range updates, counting smaller numbers after self.
+- Invariants & Mechanics: Fenwick Tree (BIT): uses binary index tricks (`i += i & (-i)` for update, `i -= i & (-i)` for prefix query). Segment Tree: binary tree where each node represents an interval [L, R].
+- Complexity: Build O(N) | Query/Update O(log N) | Space O(N) for BIT, O(4N) for Segment Tree.
+- Common Pitfalls:
+  * Fenwick trees are 1-indexed; using index 0 leads to infinite loop in bit manipulation.
+- Canonical Problems: Range Sum Query - Mutable, Count of Smaller Numbers After Self.
+
+================================================================================
+37. Bit Manipulation
+--------------------------------------------------------------------------------
+- Mental Model: Operate directly on binary representation of integers using bitwise operators (&, |, ^, ~, <<, >>).
+- Recognition Cues: Single number without extra space, counting set bits, subsets generation, power of two validation.
+- Invariants & Mechanics: `x & (x - 1)` clears lowest set bit. `x & -x` extracts lowest set bit. `x ^ x = 0` and `x ^ 0 = x` (XOR cancellation).
+- Complexity: Time O(1) or O(bits) | Space O(1).
+- Common Pitfalls:
+  * Operator precedence in Python/C++: `==` has higher precedence than `&` (always write `(x & 1) == 0`).
+  * Sign bit representation for negative integers in Python (infinite precision vs 32-bit two's complement).
+- Canonical Problems: Single Number I & II, Number of 1 Bits, Counting Bits, Bitwise AND of Numbers Range.
+
+================================================================================
+38. String Matching (KMP / Rabin-Karp)
+--------------------------------------------------------------------------------
+- Mental Model: Find occurrences of a pattern P of length M in text T of length N in linear time O(N + M).
+- Recognition Cues: Substring search without quadratic worst case, longest prefix which is also suffix, rolling hash string matching.
+- Invariants & Mechanics: KMP: Precompute LPS (Longest Prefix Suffix) array in O(M). On mismatch, use LPS to shift pattern without re-examining matched characters. Rabin-Karp: Rolling polynomial hash with prime modulo to verify candidates in O(1).
+- Complexity: Time O(N + M) | Space O(M).
+- Common Pitfalls:
+  * Rabin-Karp hash collisions leading to O(N * M) worst case if hash table is poorly sized or modulo is too small.
+  * Off-by-one pointer index updates in KMP LPS array construction.
+- Canonical Problems: Find the Index of the First Occurrence in a String (Implement strStr), Repeated Substring Pattern, Shortest Palindrome.

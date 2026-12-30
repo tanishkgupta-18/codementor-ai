@@ -8,7 +8,11 @@ import logging
 from prometheus_client import Counter, Histogram, start_http_server
 
 # ---------- Prometheus for Worker ----------
-start_http_server(9100)
+try:
+    start_http_server(9100)
+except Exception:
+    # Handle port re-use during reload
+    pass
 
 TASK_COUNT = Counter(
     "celery_tasks_total",
@@ -45,17 +49,29 @@ def review_code_task(self, review_id, code, user_id, title, description, topics)
 
     logger.info(f"Started review task | review_id={review_id}")
 
+    # Emit initial progress to Redis Pub/Sub for SSE listeners
+    channel = f"channel:review:{review_id}"
     try:
-        r.set(f"review:{review_id}", "PROCESSING")
+        r.publish(channel, json.dumps({
+            "review_id": review_id,
+            "status": "PROCESSING",
+            "step": "WORKER_RECEIVED",
+            "message": "Worker dequeued task from review_queue"
+        }))
+    except Exception:
+        pass
+
+    try:
+        r.set(f"review:{review_id}", "PROCESSING", ex=86400)
 
         result = run_full_review_pipeline(
-            code, user_id, title, description, topics
+            code, user_id, title, description, topics, review_id=review_id
         )
 
         review_text = result["review"]
 
-        r.set(f"review:{review_id}:result", review_text)
-        r.set(f"review:{review_id}", "DONE")
+        r.set(f"review:{review_id}:result", review_text, ex=86400)
+        r.set(f"review:{review_id}", "DONE", ex=86400)
 
         latency = time.time() - start_time
         TASK_LATENCY.observe(latency)
@@ -64,4 +80,29 @@ def review_code_task(self, review_id, code, user_id, title, description, topics)
 
     except Exception as e:
         logger.error(f"Error in review task | review_id={review_id} | {str(e)}")
+        # Check if max retries reached or in final attempt
+        is_final_failure = getattr(self.request, "retries", 0) >= 3
+        if is_final_failure:
+            r.set(f"review:{review_id}", "FAILED", ex=86400)
+            r.set(f"review:{review_id}:error", str(e), ex=86400)
+            try:
+                r.publish(channel, json.dumps({
+                    "review_id": review_id,
+                    "status": "FAILED",
+                    "step": "ERROR",
+                    "error": str(e)
+                }))
+            except Exception:
+                pass
+        else:
+            r.set(f"review:{review_id}:error", f"Retrying: {str(e)}", ex=86400)
+            try:
+                r.publish(channel, json.dumps({
+                    "review_id": review_id,
+                    "status": "RETRYING",
+                    "step": "RETRY",
+                    "error": str(e)
+                }))
+            except Exception:
+                pass
         raise e

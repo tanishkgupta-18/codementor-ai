@@ -62,7 +62,9 @@ services:
     working_dir: /app
     volumes:
       - ./frontend:/app
-      - ./requirements.txt:/app/requirements.txt
+      - ./frontend/requirements.txt:/app/requirements.txt
+    environment:
+      - API_URL=http://backend:8000
     command: >
       sh -c "pip install -r requirements.txt &&
              streamlit run app.py --server.port 8501 --server.address 0.0.0.0"
@@ -70,6 +72,7 @@ services:
       - "8501:8501"
     depends_on:
       - backend
+
 
   prometheus:
     image: prom/prometheus
